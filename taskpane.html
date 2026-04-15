@@ -1,0 +1,1624 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Edison Smart — BD Email Generator</title>
+<script src="https://appsforoffice.microsoft.com/lib/1.1/hosted/office.js"></script>
+<style>
+  :root {
+    --gold: #C9892A;
+    --gold-light: #E8A83A;
+    --gold-pale: #FAE8C8;
+    --dark: #1A1A1A;
+    --dark2: #2C2C2C;
+    --surface: #F8F7F5;
+    --border: #E0DDD8;
+    --text: #1A1A1A;
+    --text-muted: #6B6860;
+    --green: #1D8A4E;
+    --green-pale: #E8F5EE;
+    --red: #C0392B;
+    --red-pale: #FEF0EF;
+    --radius: 8px;
+    --radius-lg: 12px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    font-size: 13px;
+    background: var(--surface);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── Header ── */
+  .hdr {
+    background: var(--dark);
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border-bottom: 2px solid var(--gold);
+  }
+  .logo {
+    width: 32px; height: 32px;
+    background: var(--gold);
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 13px; color: var(--dark);
+    flex-shrink: 0;
+  }
+  .hdr-text h1 { font-size: 13px; font-weight: 600; color: #fff; }
+  .hdr-text p  { font-size: 10px; color: #888; margin-top: 1px; }
+
+  /* ── Content ── */
+  .content { flex: 1; padding: 14px; overflow-y: auto; }
+
+  /* ── API Key screen ── */
+  #screen-key { display: flex; flex-direction: column; gap: 12px; }
+  #screen-key .hero {
+    background: var(--dark); border-radius: var(--radius-lg);
+    padding: 16px; text-align: center;
+  }
+  #screen-key .hero h2 { color: var(--gold); font-size: 14px; margin-bottom: 6px; }
+  #screen-key .hero p  { color: #aaa; font-size: 11px; line-height: 1.5; }
+
+  /* ── Main screen ── */
+  #screen-main { display: none; flex-direction: column; gap: 12px; }
+
+  /* ── Labels & inputs ── */
+  label { display: block; font-size: 11px; font-weight: 600; color: var(--text-muted);
+          text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 5px; }
+
+  select, input[type="text"], input[type="password"], textarea {
+    width: 100%; padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    font-size: 12px; font-family: inherit;
+    background: #fff; color: var(--text);
+    outline: none; transition: border-color 0.15s;
+  }
+  select:focus, input:focus, textarea:focus { border-color: var(--gold); }
+  textarea { resize: vertical; line-height: 1.5; }
+
+  /* ── Buttons ── */
+  .btn {
+    width: 100%; padding: 9px 14px;
+    border: none; border-radius: var(--radius);
+    font-size: 13px; font-weight: 600;
+    cursor: pointer; transition: opacity 0.15s, transform 0.1s;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-gold  { background: var(--gold); color: var(--dark); }
+  .btn-gold:hover:not(:disabled) { background: var(--gold-light); }
+  .btn-dark  { background: var(--dark); color: #fff; }
+  .btn-dark:hover:not(:disabled) { background: var(--dark2); }
+  .btn-outline {
+    background: #fff; color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn-outline:hover:not(:disabled) { background: var(--surface); }
+  .btn-green  { background: var(--green); color: #fff; }
+  .btn-green:hover:not(:disabled) { opacity: 0.88; }
+  .btn-sm { padding: 6px 12px; font-size: 11px; width: auto; }
+
+  /* ── Cards ── */
+  .card {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 12px 14px;
+  }
+  .card-title {
+    font-size: 11px; font-weight: 700; color: var(--text-muted);
+    text-transform: uppercase; letter-spacing: 0.5px;
+    margin-bottom: 10px;
+  }
+
+  /* ── Company info strip ── */
+  .co-strip {
+    background: var(--dark);
+    border-radius: var(--radius);
+    padding: 10px 12px;
+    display: none;
+  }
+  .co-strip.visible { display: block; }
+  .co-strip .co-name { font-size: 13px; font-weight: 600; color: var(--gold); }
+  .co-strip .co-meta { font-size: 11px; color: #999; margin-top: 3px; line-height: 1.5; }
+  .co-strip .roles-row { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+  .role-chip {
+    background: #333; color: #ddd;
+    border-radius: 20px; padding: 2px 8px; font-size: 10px;
+  }
+
+  /* ── Status/spinner ── */
+  .status-bar {
+    display: none; align-items: center; gap: 8px;
+    background: var(--gold-pale);
+    border-radius: var(--radius); padding: 8px 12px;
+    font-size: 12px; color: #7A4200;
+  }
+  .status-bar.visible { display: flex; }
+  .spinner {
+    width: 14px; height: 14px;
+    border: 2px solid #E8A83A;
+    border-top-color: transparent;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    flex-shrink: 0;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Alert ── */
+  .alert {
+    display: none; border-radius: var(--radius);
+    padding: 8px 12px; font-size: 12px; line-height: 1.5;
+  }
+  .alert.visible { display: block; }
+  .alert-success { background: var(--green-pale); color: #155724; border: 1px solid #B7DFCA; }
+  .alert-error   { background: var(--red-pale);   color: #7B1D17; border: 1px solid #F5C6C4; }
+  .alert-info    { background: var(--gold-pale);   color: #7A4200; border: 1px solid #E8C68A; }
+
+  /* ── Preview area ── */
+  #email-preview-wrap { display: none; }
+  #email-preview-wrap.visible { display: flex; flex-direction: column; gap: 8px; }
+  #preview-subject {
+    font-weight: 600; font-size: 12px;
+    background: #fff; border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 8px 10px;
+  }
+  #preview-body {
+    font-size: 12px; line-height: 1.65;
+    min-height: 200px; max-height: 340px;
+    background: #fff;
+  }
+
+  /* ── Action row ── */
+  .action-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+  /* ── Step pills ── */
+  .steps-row { display: flex; gap: 6px; margin-bottom: 12px; }
+  .step-pill {
+    flex: 1; text-align: center; padding: 6px 4px;
+    border-radius: var(--radius); font-size: 10px; font-weight: 600;
+    border: 1px solid var(--border); color: var(--text-muted);
+    background: #fff;
+  }
+  .step-pill.active { background: var(--gold); border-color: var(--gold); color: var(--dark); }
+  .step-pill.done   { background: var(--green-pale); border-color: #B7DFCA; color: var(--green); }
+
+  /* ── Divider ── */
+  hr { border: none; border-top: 1px solid var(--border); margin: 4px 0; }
+
+  /* ── Key setup link ── */
+  .link-btn {
+    background: none; border: none; color: var(--gold);
+    font-size: 11px; cursor: pointer; text-decoration: underline;
+    padding: 0;
+  }
+
+  /* ── Region badge ── */
+  .region-badge {
+    display: inline-block; padding: 1px 6px;
+    border-radius: 20px; font-size: 10px; font-weight: 600;
+    margin-left: 4px; vertical-align: middle;
+  }
+  .r-UAE { background: #FFF3DC; color: #7A4200; }
+  .r-KSA { background: #E8F5EE; color: #1A4A2A; }
+  .r-SGP { background: #EEF0FE; color: #3A1A5C; }
+  .r-HKG { background: #FEF0EF; color: #5C1A1A; }
+  .r-QAT { background: #FFF8EC; color: #5C3A1A; }
+
+  /* ── Footer ── */
+  .footer {
+    padding: 8px 16px;
+    border-top: 1px solid var(--border);
+    background: #fff;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .footer span { font-size: 10px; color: var(--text-muted); }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="hdr">
+  <div class="logo">ES</div>
+  <div class="hdr-text">
+    <h1>Edison Smart BD</h1>
+    <p>AI-powered outreach generator</p>
+  </div>
+</div>
+
+<div class="content">
+
+  <!-- ══ SCREEN 1: API KEY SETUP ══ -->
+  <div id="screen-key">
+    <div class="hero">
+      <h2>One-time setup</h2>
+      <p>Enter your Anthropic API key to enable AI-personalised email generation. Your key is stored locally and never shared.</p>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Anthropic API Key</div>
+      <label for="api-key-input">Paste your key here</label>
+      <input type="password" id="api-key-input" placeholder="sk-ant-api03-..." autocomplete="off"/>
+      <div style="margin-top:8px; font-size:11px; color:var(--text-muted); line-height:1.5">
+        Get a free key at <strong>console.anthropic.com</strong> → API Keys → Create Key. Free tier gives $5 credit — enough for ~500 emails.
+      </div>
+    </div>
+
+    <button class="btn btn-gold" onclick="saveKey()">Save & Continue</button>
+
+    <div id="key-alert" class="alert"></div>
+  </div>
+
+  <!-- ══ SCREEN 2: MAIN APP ══ -->
+  <div id="screen-main">
+
+    <!-- Step pills -->
+    <div class="steps-row">
+      <div class="step-pill active" id="pill-1">1 · Select</div>
+      <div class="step-pill" id="pill-2">2 · Generate</div>
+      <div class="step-pill" id="pill-3">3 · Send</div>
+    </div>
+
+    <!-- Company selector -->
+    <div class="card">
+      <div class="card-title">Target company</div>
+      <label for="company-select">Choose a company</label>
+      <select id="company-select" onchange="onCompanyChange()">
+        <option value="">— Select a company —</option>
+      </select>
+
+      <!-- Company info strip -->
+      <div class="co-strip" id="co-strip" style="margin-top:10px">
+        <div class="co-name" id="co-name-disp"></div>
+        <div class="co-meta" id="co-meta-disp"></div>
+        <div class="roles-row" id="co-roles-disp"></div>
+      </div>
+    </div>
+
+    <!-- Contact details -->
+    <div class="card">
+      <div class="card-title">Contact details</div>
+      <label for="contact-name">Contact first name</label>
+      <input type="text" id="contact-name" placeholder="e.g. Nikita"/>
+      <div style="margin-top:8px">
+        <label for="contact-email">Contact email address</label>
+        <input type="text" id="contact-email" placeholder="e.g. nikita@fasanara.com"/>
+      </div>
+      <div style="margin-top:8px">
+        <label for="sender-name">Your name</label>
+        <input type="text" id="sender-name" placeholder="e.g. Max Crumpton"/>
+      </div>
+    </div>
+
+    <!-- Generate -->
+    <div id="status-bar" class="status-bar">
+      <div class="spinner"></div>
+      <span id="status-text">Claude is writing your email...</span>
+    </div>
+
+    <button class="btn btn-gold" id="generate-btn" onclick="generateEmail()" disabled>
+      Generate personalised email
+    </button>
+
+    <!-- Preview -->
+    <div id="email-preview-wrap">
+      <div class="card">
+        <div class="card-title">
+          Email preview
+          <button class="btn btn-sm btn-outline link-btn" style="margin-left:6px;text-decoration:none;border:1px solid var(--border);border-radius:6px;padding:2px 8px" onclick="regenerate()">Regenerate</button>
+        </div>
+        <label>Subject line</label>
+        <div id="preview-subject" contenteditable="true"></div>
+        <div style="margin-top:10px">
+          <label>Email body</label>
+          <textarea id="preview-body" rows="14"></textarea>
+        </div>
+      </div>
+
+      <div id="main-alert" class="alert"></div>
+
+      <div class="action-row">
+        <button class="btn btn-dark" onclick="insertIntoOutlook()">Insert into email</button>
+        <button class="btn btn-green" onclick="insertAndSend()">Insert + compose</button>
+      </div>
+
+      <div style="font-size:10px; color:var(--text-muted); text-align:center; margin-top:4px">
+        "Insert" fills the open compose window · "Insert + compose" opens a new email
+      </div>
+    </div>
+
+    <!-- Settings link -->
+    <div style="text-align:center; margin-top:8px">
+      <button class="link-btn" onclick="showKeyScreen()">Change API key</button>
+      &nbsp;·&nbsp;
+      <button class="link-btn" onclick="showFollowUp()">View follow-up steps</button>
+    </div>
+
+    <!-- Follow-up panel -->
+    <div id="followup-panel" style="display:none">
+      <div class="card" style="margin-top:8px">
+        <div class="card-title">Follow-up sequence</div>
+        <div id="followup-steps" style="font-size:12px;line-height:1.7;color:var(--text-muted)"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Footer -->
+<div class="footer">
+  <span>Edison Smart FZCO · DMCC AI & Crypto Hub · Dubai</span>
+  <button class="link-btn" style="font-size:10px" onclick="clearAll()">Reset</button>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════════════════
+// COMPANY DATA — all 53 BD targets
+// ══════════════════════════════════════════════════════════════════
+const COMPANIES = [
+  // UAE
+  {id:"hashkey-mena",region:"UAE",name:"HashKey Global MENA",sector:"Crypto Exchange",city:"Dubai",
+   signal:"New VASP licence May 2025 — building entire UAE team from scratch",
+   roles:["Head of OTC Trading","Compliance Manager (VARA)","Institutional Sales VP","Treasury & Ops","Legal Counsel UAE"],
+   hm:"Regional MD / CEO — HashKey Global MENA",
+   followup:"Day 3: LinkedIn connect with Regional MD + CCO. Reference the VASP launch.\nDay 7: Email market insight — VARA compliance hire timelines (8–12 weeks). Attach brochure.\nDay 14: Phone/WhatsApp — 'We've just placed a [role] at a comparable firm.' Book meeting.",
+   template:`Dear {{CONTACT}},
+
+Congratulations on securing HashKey's VASP licence and launching HashKey Global MENA — a significant milestone for digital assets in the region.
+
+Building a fully compliant, high-performance UAE team from scratch is a critical and time-sensitive challenge. At Edison Smart, we specialise exclusively in multi-asset trading and digital asset talent across the Middle East and APAC — placing OTC traders, VARA-ready compliance managers, institutional sales leads and operations professionals into the region's most prominent exchanges.
+
+We have a pre-vetted pool of MENA-based talent who understand VARA's requirements, and we've successfully delivered 34-hire team builds for global exchange launches in APAC. I believe we can apply that same precision to your UAE build.
+
+Would a 20-minute call this week work to discuss your immediate hiring roadmap?
+
+Best regards,
+{{SENDER}}
+Edison Smart — APAC & Middle East
+max.crumpton@edisonsmart.com | +971 (0) 555 382384`},
+
+  {id:"fasanara",region:"UAE",name:"Fasanara Digital",sector:"Crypto Hedge Fund / HFT",city:"Dubai",
+   signal:"Targeting 30 headcount — ex-Citadel, Millennium, Tower Research joiners",
+   roles:["Quantitative Researcher","HFT Engineer","DeFi Portfolio Manager","Head of Front Office Technology"],
+   hm:"CEO — Nikita Fadeev",
+   followup:"Day 2: Send 2–3 anonymised quant/HFT profiles — demonstrate quality immediately.\nDay 7: Market insight — HFT talent increasingly open to Dubai relocation.\nDay 14: Invite to crypto networking event or suggest office visit.",
+   template:`Dear {{CONTACT}},
+
+I've been tracking Fasanara Digital's growth closely — your expansion into DeFi with on-chain automation, and the calibre of your recent hires (ex-Citadel, Millennium, Tower Research), signals exactly the kind of build we specialise in.
+
+At Edison Smart, we place quantitative researchers, HFT engineers and DeFi portfolio managers into crypto-native trading firms across Dubai and APAC. We understand the profile you're hiring for — people who operate at institutional precision in a fast-moving, 24/7 crypto environment.
+
+We have active relationships with London and Singapore-based quants who are open to Dubai opportunities. I'd love to share 2–3 relevant profiles.
+
+Are you free for a brief call this week?
+
+Best,
+{{SENDER}}
+Edison Smart — APAC & Middle East
+max.crumpton@edisonsmart.com | +971 (0) 555 382384`},
+
+  {id:"anchorage",region:"UAE",name:"Anchorage Digital",sector:"Institutional Crypto Custody",city:"Dubai",
+   signal:"CONFIRMED: Hiring MEA Regional Lead (Stablecoin) + Regional Institutional Manager — April 2026",
+   roles:["MEA Regional Lead — Stablecoin","Regional Institutional Manager","Compliance Analyst MENA","BD Manager Gulf"],
+   hm:"Head of Business Development / VP Institutional — MEA",
+   followup:"Day 3: LinkedIn connect with MEA hiring manager. Reference both live roles by name.\nDay 8: Share 2 anonymised institutional sales profiles.\nDay 15: Formal PSL application discussion.",
+   template:`Dear {{CONTACT}},
+
+I noticed Anchorage Digital is actively hiring Regional Institutional Manager and Stablecoin Solutions Lead roles for the Middle East — both require that rare combination of Gulf institutional relationships and deep digital asset expertise.
+
+At Edison Smart, we have a pre-vetted network of professionals with direct relationships at GCC family offices, sovereign wealth funds and institutional traders — exactly the profile your MEA roles require. We are based in the DMCC AI & Crypto Hub in Dubai.
+
+I'd welcome a 20-minute call to discuss how we could accelerate these searches.
+
+Best regards,
+{{SENDER}}
+Edison Smart — APAC & Middle East
+max.crumpton@edisonsmart.com | +971 (0) 555 382384`},
+
+  {id:"keyrock",region:"UAE",name:"Keyrock",sector:"Market Making / Digital Assets",city:"Dubai",
+   signal:"CONFIRMED: Director/Associate Director Institutional Sales — Middle East role posted",
+   roles:["Director Institutional Sales — Middle East","Senior Full Stack Engineer","Quantitative Analyst","OTC Trader"],
+   hm:"Head of Institutional Sales — EMEA / Head of People",
+   followup:"Day 3: Reference the live job posting. Send 2 anonymised candidate profiles.\nDay 8: 'Have you found the right profile yet? This role requires a very specific Gulf network.'\nDay 14: Phone call — propose retained mandate on this specific search.",
+   template:`Dear {{CONTACT}},
+
+I came across Keyrock's Director of Institutional Sales — Middle East role and wanted to reach out directly. This is a genuinely specialist search — the candidate needs to combine deep digital asset market knowledge with established Gulf institutional client relationships, which is an exceptionally narrow profile.
+
+At Edison Smart, we operate from the DMCC AI & Crypto Hub in Dubai and have placed institutional sales professionals into leading market makers and exchanges across the region. We understand this talent market in a way that generalist agencies don't.
+
+I'd love to discuss how we could accelerate this search for you.
+
+Best,
+{{SENDER}}
+Edison Smart — APAC & Middle East
+max.crumpton@edisonsmart.com | +971 (0) 555 382384`},
+
+  {id:"bybit",region:"UAE",name:"Bybit",sector:"Crypto Exchange",city:"Dubai",
+   signal:"Existing Edison Smart client — deepen relationship for retained mandates",
+   roles:["Head of Institutional Sales MENA","Senior Compliance Officer (VARA)","Trading Operations Manager","Legal Counsel UAE"],
+   hm:"Head of People — MENA / Head of Institutional Business MENA",
+   followup:"Day 2: WARM CALL — existing contact. Ask about 6-month hiring plan.\nDay 7: Send shortlist of 3 pre-qualified candidates for most active open role.\nDay 12: Retained search proposal for top 2–3 MENA priority hires.",
+   template:`Dear {{CONTACT}},
+
+Given Edison Smart's existing relationship with Bybit, I wanted to reach out directly to discuss expanding our support into your current MENA hiring priorities.
+
+With your institutional business growing rapidly and VARA compliance requirements evolving, I imagine the demand for specialist talent — institutional sales, compliance and legal — is significant.
+
+We've recently placed several relevant profiles across comparable Dubai-based exchanges and have a strong pipeline of pre-vetted MENA talent. I'd love to reconnect, understand your current brief and explore a retained partnership for your most critical searches.
+
+Would a call this week make sense?
+
+Best,
+{{SENDER}}
+Edison Smart — APAC & Middle East
+max.crumpton@edisonsmart.com | +971 (0) 555 382384`},
+
+  {id:"binance",region:"UAE",name:"Binance MENA",sector:"Crypto Exchange",city:"Dubai",
+   signal:"CONFIRMED active hiring April 2026: Clearing Manager, BI Analyst MENA, Sr Frontend Engineer (stablecoin)",
+   roles:["Clearing Manager","BI & Data Analyst MENA","Compliance Officer","AML Analyst","Institutional Relationship Manager"],
+   hm:"Head of Talent Acquisition — MENA / VP Compliance MENA",
+   followup:"Day 2: Use existing relationship — reference 3 live roles by name.\nDay 7: Send 2 strong candidate profiles for the most active role.\nDay 14: Quarterly account review — 6-month hiring plan discussion.",
+   template:`Dear {{CONTACT}},
+
+Edison Smart and Binance share a history, and I'm reaching out to reconnect as Binance continues to scale its MENA presence.
+
+I noticed you're actively hiring across several roles in April — including Clearing Manager, BI Analyst and compliance positions. Given our relationship, I wanted to ensure we're well positioned to support these searches. We have a pre-vetted pipeline of GCC-experienced professionals ready.
+
+Would a 20-minute call work to align on your current brief?
+
+Best regards,
+{{SENDER}}
+Edison Smart — APAC & Middle East
+max.crumpton@edisonsmart.com | +971 (0) 555 382384`},
+
+  {id:"thinkmarkets",region:"UAE",name:"ThinkMarkets",sector:"Multi-Asset Broker / Prop Trading",city:"Dubai",
+   signal:"Head of Marketing Operations role posted April 2026 — multi-brand crypto/forex/prop",
+   roles:["Head of Marketing Operations","Compliance Officer","Head of Dealing","Sales Executive Forex/Crypto","Risk Manager"],
+   hm:"CEO / COO — ThinkMarkets Dubai",
+   followup:"Day 3: Send salary benchmark — Head of Dealing and Compliance Officer in Dubai.\nDay 9: LinkedIn connect to HR and CEO.\nDay 16: Phone call — reference a recent placement at a comparable broker.",
+   template:`Dear {{CONTACT}},
+
+With ThinkMarkets operating across crypto, forex and prop trading from Dubai, your hiring needs span a broad but very specific talent profile — people who understand multi-asset regulated environments and can operate across multiple brands simultaneously.
+
+At Edison Smart, that's exactly what we specialise in. We place compliance officers, dealers, trading operations specialists and sales professionals into multi-asset brokers and trading firms across the UAE.
+
+I'd love to understand your current hiring priorities and share some relevant profiles.
+
+Best,
+{{SENDER}}
+Edison Smart — APAC & Middle East
+max.crumpton@edisonsmart.com | +971 (0) 555 382384`},
+
+  {id:"coinmena",region:"UAE",name:"CoinMENA",sector:"Crypto Exchange",city:"Dubai",
+   signal:"Existing client — building institutional business and compliance team",
+   roles:["Head of Institutional Business","Senior Compliance Analyst","Trading Operations Specialist","Product Manager"],
+   hm:"CEO / Co-Founder / Head of People",
+   followup:"Day 2: WARM CALL — existing relationship. Reference past placement.\nDay 7: Send 2–3 bilingual (Arabic/English) candidate profiles.\nDay 14: Retained search proposal for highest priority hire.",
+   template:`Dear {{CONTACT}},
+
+Great working with CoinMENA on previous searches — I'm reaching out to reconnect as you continue to build out your institutional and compliance capabilities.
+
+With the MENA digital assets space evolving rapidly, I imagine your requirements for specialist talent are only growing. We have a strong pipeline of bilingual (Arabic/English) compliance officers and institutional relationship managers with Gulf market experience.
+
+Would a quick call work to align on your current priorities?
+
+Best,
+{{SENDER}}
+Edison Smart — APAC & Middle East
+max.crumpton@edisonsmart.com | +971 (0) 555 382384`},
+
+  {id:"headstart",region:"UAE",name:"Headstart",sector:"Crypto Exchange",city:"Dubai",
+   signal:"🚨 LIVE ROLE: Head of Dealing — AED 30,000–45,000/month — CONFIRMED April 2026",
+   roles:["Head of Dealing (LIVE — AED 30–45K/mo)","Exchange Operations Manager","Compliance Officer","Institutional Sales Manager"],
+   hm:"CEO / Managing Director — Headstart / Head of Trading",
+   followup:"Day 1: URGENT — contact immediately. Live, salary-published role.\nDay 3: Send 3 pre-qualified Head of Dealing candidates. Lead with substance.\nDay 7: Follow up — offer to arrange intro calls.",
+   template:`Dear {{CONTACT}},
+
+I came across Headstart's Head of Dealing role (AED 30,000–45,000/month) and believe we can deliver strong candidates quickly.
+
+At Edison Smart, we specialise in trading talent for crypto exchanges across Dubai. We have a pre-vetted shortlist of experienced dealers with VARA-regulated environment experience and the exchange operations background this role demands.
+
+I'd love to share 2–3 profiles and discuss moving quickly on this search.
+
+Best,
+{{SENDER}}
+Edison Smart — APAC & Middle East
+max.crumpton@edisonsmart.com | +971 (0) 555 382384`},
+
+  {id:"cryptocom-uae",region:"UAE",name:"Crypto.com MENA",sector:"Crypto Exchange",city:"Dubai",
+   signal:"Singapore HQ — MENA expansion underway — institutional and compliance hiring ongoing",
+   roles:["Institutional Business Manager MENA","Compliance Analyst (VARA)","Head of Marketing MENA","Regional BD Manager"],
+   hm:"Head of MENA / Regional Director — Crypto.com Middle East",
+   followup:"Day 4: LinkedIn connect to MENA Regional Director and Talent Acquisition lead.\nDay 9: VARA compliance salary benchmark — immediate value.\nDay 16: Propose preferred supplier discussion.",
+   template:`Dear {{CONTACT}},
+
+With Crypto.com expanding its MENA presence and VARA-regulated operations growing, the demand for VARA-experienced compliance professionals and Gulf institutional relationship managers is clearly ongoing.
+
+Edison Smart operates from the DMCC AI & Crypto Hub in Dubai and has an established network of pre-vetted MENA talent across compliance, institutional sales and trading operations. We work exclusively in multi-asset and digital asset markets.
+
+I'd love to understand your current MENA hiring priorities and share relevant profiles.
+
+Best,
+{{SENDER}}
+Edison Smart — APAC & Middle East
+max.crumpton@edisonsmart.com | +971 (0) 555 382384`},
+
+  {id:"hextrust-uae",region:"UAE",name:"Hex Trust (MENA)",sector:"Digital Asset Custody / OTC",city:"Dubai",
+   signal:"MAS + VARA licensed — SG, HK, Dubai, Italy, Vietnam offices — group expansion",
+   roles:["Head of Business Development MENA","Institutional Sales Manager","Custody Operations Specialist","Compliance Manager VARA"],
+   hm:"CEO — Alessio Quaglini / Head of MENA Operations",
+   followup:"Day 3: LinkedIn connect to CEO Alessio Quaglini — personal note on multi-market expansion.\nDay 9: Custody specialist talent landscape note.\nDay 16: Group-level partnership proposal across SG, HK and Dubai.",
+   template:`Dear {{CONTACT}},
+
+Hex Trust's expansion across Singapore, Hong Kong and Dubai — while maintaining bank-grade custody standards across all markets — creates a genuinely specialist talent challenge that generalist agencies consistently fail to address.
+
+At Edison Smart, we work at exactly that intersection: institutional custody expertise, digital asset market knowledge and VARA-ready compliance. We cover three of Hex Trust's five markets — Singapore, Hong Kong and Dubai.
+
+I'd love to understand your MENA hiring priorities and explore how we could serve as a group-level talent partner.
+
+Best,
+{{SENDER}}
+Edison Smart — APAC & Middle East
+max.crumpton@edisonsmart.com | +971 (0) 555 382384`},
+
+  {id:"galaxy",region:"UAE",name:"Galaxy Digital MENA",sector:"Institutional Digital Assets",city:"Dubai / Abu Dhabi",
+   signal:"NASDAQ listed — MENA institutional expansion — Tenbin investment Jan 2026",
+   roles:["MENA Institutional Sales","Head of Business Development Gulf","Digital Asset Trader","Compliance Manager MENA"],
+   hm:"Head of MENA / VP Institutional Sales Middle East",
+   followup:"Day 4: LinkedIn connect to MENA Director — personalised note about institutional digital assets.\nDay 10: Send institutional BD salary benchmark for Dubai.\nDay 17: Propose 30-min discovery call.",
+   template:`Dear {{CONTACT}},
+
+Galaxy Digital's institutional digital asset platform and expanding MENA presence places very specific demands on talent — professionals who can credibly bridge TradFi institutional relationships with genuine digital asset market expertise.
+
+At Edison Smart, we place senior institutional sales, BD and compliance professionals across Dubai and the Gulf. Our candidates come from top-tier financial institutions and bring the institutional credibility that Galaxy's MENA clients expect.
+
+I'd welcome a 20-minute conversation about your MENA hiring roadmap.
+
+Best,
+{{SENDER}}
+Edison Smart — APAC & Middle East
+max.crumpton@edisonsmart.com | +971 (0) 555 382384`},
+
+  // KSA
+  {id:"thndr",region:"KSA",name:"Thndr",sector:"Trading Platform / Fintech",city:"Riyadh",
+   signal:"$15.7M raised May 2025 — KSA expansion — ThndrX professional trading platform launch",
+   roles:["Country Manager KSA","Head of Compliance (SAMA/CMA)","Trading Platform Sales","Product Manager Trading","Operations Lead"],
+   hm:"CEO — Ahmad Hammouda / Head of People",
+   followup:"Day 3: Send KSA salary benchmark — Country Manager, Compliance Manager, Product Manager.\nDay 8: LinkedIn connect to CEO and Head of People — reference KSA expansion.\nDay 15: Meeting request framed around a specific relevant candidate.",
+   template:`Dear {{CONTACT}},
+
+Congratulations on closing your $15.7M round — and the launch of ThndrX is a bold move into professional-grade trading in the region.
+
+Expanding into Saudi Arabia requires navigating SAMA and CMA compliance from day one, while simultaneously building a local commercial and product team. At Edison Smart, we place compliance professionals, trading platform sales teams and operations leaders across KSA and the UAE. We have a strong network of bilingual (Arabic/English) candidates who understand the Saudi regulatory environment.
+
+I'd love a quick call on your immediate KSA hiring priorities.
+
+Best,
+{{SENDER}}
+Edison Smart — APAC & Middle East
+max.crumpton@edisonsmart.com | +971 (0) 555 382384`},
+
+  {id:"tabby",region:"KSA",name:"Tabby",sector:"Fintech / BNPL",city:"Riyadh",
+   signal:"$4.5B valuation · Series E $160M · 15M+ users · Tadawul IPO preparation",
+   roles:["Head of Risk KSA","Senior Compliance Manager","Engineering Director","VP Product","Chief People Officer"],
+   hm:"CEO — Hosam Arab / Chief People Officer",
+   followup:"Day 4: Send anonymised VP-level candidate profile (e.g. Chief Risk Officer).\nDay 10: Offer reference call from a similar pre-IPO placement.\nDay 18: One-page retained search proposal for top 2–3 priority hires.",
+   template:`Dear {{CONTACT}},
+
+As Tabby moves toward its Tadawul IPO, the demands on your leadership team and governance infrastructure will be unlike anything the business has faced before. The right C-suite and Director hires in the next 12 months will directly shape investor confidence.
+
+At Edison Smart, we place senior compliance, risk and executive talent into high-growth fintechs at critical inflection points — including pre-IPO phases. We access passive candidates not applying on job boards, which is often where the best leadership talent sits.
+
+I'd welcome the opportunity to understand Tabby's leadership hiring roadmap.
+
+Would 20 minutes work this week?
+
+Best,
+{{SENDER}}
+Edison Smart — APAC & Middle East
+ross.porter@edisonsmart.com | +971 (0) 5488 86900`},
+
+  {id:"tamara",region:"KSA",name:"Tamara",sector:"BNPL / Fintech",city:"Riyadh",
+   signal:"Series C $340M · Saudi BNPL market leader · 33% of Saudi population registered",
+   roles:["Head of Compliance SAMA","Senior Engineer Payments","Risk Analytics Lead","VP Operations","Head of Data"],
+   hm:"CEO — Turki Bin Zarah / CTO",
+   followup:"Day 3: Send SAMA compliance talent benchmark — scarce profile in KSA.\nDay 9: LinkedIn connect to CPO and CTO.\nDay 15: Formal intro meeting framed around 2 specific roles.",
+   template:`Dear {{CONTACT}},
+
+Tamara's market leadership in Saudi BNPL is impressive — and sustaining that leadership as the market matures requires a step-change in compliance, engineering and data capability.
+
+At Edison Smart, we place compliance managers, senior engineers and data science professionals into high-growth fintechs across KSA. We understand the SAMA regulatory landscape and the calibre of candidate Tamara's scale demands.
+
+I'd love to understand your key hiring priorities for the next two quarters.
+
+Best,
+{{SENDER}}
+Edison Smart — APAC & Middle East
+max.crumpton@edisonsmart.com | +971 (0) 555 382384`},
+
+  {id:"rain",region:"KSA",name:"Rain Financial",sector:"Crypto Exchange — MENA",city:"Riyadh",
+   signal:"Series B $110M · First regulated crypto exchange in MENA (Bahrain + KSA licences)",
+   roles:["Head of KSA Operations","Compliance Manager (SAMA)","OTC Trading Desk Lead","Institutional Sales Manager","Head of Marketing MENA"],
+   hm:"CEO — Joseph Dallago / COO",
+   followup:"Day 3: SAMA crypto compliance landscape overview — regulatory expert positioning.\nDay 8: LinkedIn connect to CEO and COO.\nDay 15: Phone call — reference a recent Saudi crypto compliance placement.",
+   template:`Dear {{CONTACT}},
+
+Rain Financial's position as the first regulated crypto exchange in MENA, now expanding in KSA, creates a very specific talent challenge: candidates who combine crypto exchange expertise with Saudi regulatory knowledge. That intersection is genuinely rare.
+
+At Edison Smart, we have a pre-vetted pipeline of bilingual (Arabic/English) compliance officers and trading professionals with SAMA and GCC regulatory experience.
+
+I'd love to understand your current KSA hiring priorities.
+
+Best,
+{{SENDER}}
+Edison Smart — APAC & Middle East
+max.crumpton@edisonsmart.com | +971 (0) 555 382384`},
+
+  {id:"hala",region:"KSA",name:"Hala Business Banking",sector:"Fintech / Business Banking",city:"Riyadh",
+   signal:"Series B $30M+ · SMB banking scaling across KSA · POS, expense management, financing",
+   roles:["Head of Sales / Commercial Director","Compliance Manager SAMA","Product Manager","Operations Lead","BD Manager"],
+   hm:"CEO — Badr Al-Badr / Head of People",
+   followup:"Day 4: LinkedIn connect to CEO and Head of People.\nDay 10: KSA fintech salary benchmark — Head of Sales, Compliance Manager.\nDay 17: Formal 20-min intro meeting request.",
+   template:`Dear {{CONTACT}},
+
+Hala's growth in Saudi business banking is impressive — the SMB fintech opportunity in the Kingdom is enormous and accelerating. Sustaining that growth requires building commercial, compliance and product teams at pace.
+
+At Edison Smart, we place fintech professionals across KSA — from SAMA compliance managers to commercial sales directors and product managers. We understand both the Saudi regulatory environment and the scale-up culture.
+
+I'd love to understand your current hiring priorities.
+
+Best,
+{{SENDER}}
+Edison Smart — APAC & Middle East
+max.crumpton@edisonsmart.com | +971 (0) 555 382384`},
+
+  {id:"erad",region:"KSA",name:"Erad",sector:"Revenue-Based Financing",city:"Riyadh",
+   signal:"$125M credit deal Nov 2025 · Sixfold YoY growth · UAE expansion planned",
+   roles:["Head of Risk & Credit","Head of UAE Operations","Compliance Manager","Product Manager Embedded Finance","Data Scientist"],
+   hm:"CEO / Co-Founder / Chief Risk Officer",
+   followup:"Day 3: Reference the $125M credit deal — shows you track their news.\nDay 8: Send 1–2 anonymised risk/credit professional profiles.\nDay 14: Phone call to understand UAE expansion hiring needs.",
+   template:`Dear {{CONTACT}},
+
+Erad's $125M credit deal and sixfold growth is a clear signal of what comes next — scaling your risk, product and operations teams to match the capital deployment.
+
+At Edison Smart, we place credit risk managers, data scientists and operations professionals into high-growth alternative finance platforms across KSA and the UAE. We understand the embedded finance talent profile specifically, and our Dubai presence is directly relevant to your planned UAE expansion.
+
+I'd love to understand your current hiring roadmap.
+
+Best,
+{{SENDER}}
+Edison Smart — APAC & Middle East
+max.crumpton@edisonsmart.com | +971 (0) 555 382384`},
+
+  {id:"paytabs",region:"KSA",name:"PayTabs",sector:"Payment Gateway / Fintech",city:"Riyadh",
+   signal:"Leading MENA payment gateway · Billions processed annually · Enterprise sales + compliance growing",
+   roles:["Enterprise Sales Manager","Head of Compliance SAMA","Senior Integration Engineer","Product Manager Payments","Risk & Fraud Analyst"],
+   hm:"CEO — Abdulaziz Al Jouf / Head of People",
+   followup:"Day 4: Send payments enterprise sales benchmark for KSA and UAE.\nDay 10: LinkedIn connect to CEO and HR.\nDay 17: Meeting request — reference a recent enterprise payments placement.",
+   template:`Dear {{CONTACT}},
+
+PayTabs' position as the leading MENA payment gateway creates a consistent demand for enterprise sales professionals who can credibly sell complex payment infrastructure — a genuinely specialist profile.
+
+At Edison Smart, we place enterprise sales directors, compliance managers and integration engineers into payment and fintech platforms across KSA and the UAE.
+
+I'd love to understand your current talent priorities.
+
+Best,
+{{SENDER}}
+Edison Smart — APAC & Middle East
+max.crumpton@edisonsmart.com | +971 (0) 555 382384`},
+
+  {id:"raqamyah",region:"KSA",name:"Raqamyah",sector:"P2P Lending / Crowdfunding",city:"Riyadh",
+   signal:"CMA-licensed P2P platform · Growing significantly · Expanding product suite",
+   roles:["Head of Risk & Credit","Compliance Manager CMA","Product Manager Lending","Data Analyst","Operations Manager"],
+   hm:"CEO / Co-Founder / Head of People",
+   followup:"Day 4: LinkedIn connect to CEO — personalise to CMA regulatory expertise.\nDay 9: Send 1 anonymised CMA-experienced compliance professional profile.\nDay 15: Phone call to understand product expansion headcount needs.",
+   template:`Dear {{CONTACT}},
+
+Raqamyah's CMA-licensed P2P platform operates in one of the most specific regulatory environments in Saudi fintech. Finding compliance professionals who understand CMA crowdfunding rules is genuinely difficult — most candidates have SAMA experience, not CMA.
+
+At Edison Smart, we have relationships with compliance professionals experienced across both SAMA and CMA regulatory frameworks.
+
+I'd love to understand your hiring needs.
+
+Best,
+{{SENDER}}
+Edison Smart — APAC & Middle East
+max.crumpton@edisonsmart.com | +971 (0) 555 382384`},
+
+  {id:"nymcard",region:"KSA",name:"NymCard",sector:"Embedded Finance / Card Issuance",city:"Riyadh",
+   signal:"Series A $22.5M · 10+ countries · 50+ firm partnerships · KSA operations growing",
+   roles:["Country Manager KSA","Head of Compliance SAMA","Sales Director Fintech","Integration Engineer","Product Manager Card Issuance"],
+   hm:"CEO — Omar Onsi / Head of People",
+   followup:"Day 3: LinkedIn connect to CEO Omar Onsi — personalised note.\nDay 8: Embedded finance talent landscape for KSA.\nDay 14: Formal meeting request.",
+   template:`Dear Omar,
+
+NymCard's embedded finance platform and 50+ partner network across MENA is impressive. As you scale the KSA operations, finding professionals who understand both card issuance infrastructure and the SAMA regulatory environment is a very specific challenge.
+
+At Edison Smart, we place compliance managers, country managers and sales directors into embedded finance and payments platforms across KSA and the UAE.
+
+I'd love to understand your KSA team build priorities.
+
+Best,
+{{SENDER}}
+Edison Smart — APAC & Middle East
+max.crumpton@edisonsmart.com | +971 (0) 555 382384`},
+
+  {id:"stcpay",region:"KSA",name:"stc pay / STC Digital",sector:"Digital Payments / Neobank",city:"Riyadh",
+   signal:"STC Group backed · SAMA licensed bank · Expanding digital product suite aggressively 2025–26",
+   roles:["Head of Digital Banking","Senior Product Manager Payments","Compliance Director SAMA","Head of Data & Analytics","Engineering Director"],
+   hm:"CEO stc pay / Head of Digital Products / Chief People Officer",
+   followup:"Day 4: LinkedIn connect to HR Director and CPO.\nDay 10: Digital banking product talent benchmark for KSA.\nDay 17: Meeting request with CPO.",
+   template:`Dear {{CONTACT}},
+
+stc pay's position at the intersection of Saudi's largest telco and digital financial services creates a genuinely unique talent challenge — you need professionals who understand both fintech product innovation and the SAMA regulated banking environment.
+
+At Edison Smart, we place digital banking product managers, payments engineers and SAMA compliance directors into KSA's leading fintech platforms.
+
+I'd welcome the chance to understand your current priorities.
+
+Best,
+{{SENDER}}
+Edison Smart — APAC & Middle East
+max.crumpton@edisonsmart.com | +971 (0) 555 382384`},
+
+  {id:"tarmeez",region:"KSA",name:"Tarmeez Capital",sector:"Sharia-Compliant Fintech",city:"Riyadh",
+   signal:"CMA licensed · Sharia-compliant financing · Working capital + real estate focus",
+   roles:["Head of Sharia Compliance","CMA Compliance Manager","Investment Product Manager","Corporate Finance Director","Partnerships Lead"],
+   hm:"CEO / Co-Founder / COO",
+   followup:"Day 4: LinkedIn connect to CEO.\nDay 9: Sharia-compliant fintech talent scarcity note.\nDay 16: Phone call.",
+   template:`Dear {{CONTACT}},
+
+Tarmeez Capital's Sharia-compliant financing model operates in one of the most specialist talent segments in Saudi fintech. Compliance and investment professionals who combine CMA regulatory knowledge with Sharia finance expertise are genuinely rare.
+
+At Edison Smart, we have relationships across Saudi's Islamic finance and fintech talent pool that most recruitment firms simply don't have access to.
+
+I'd love to understand your current hiring needs.
+
+Best,
+{{SENDER}}
+Edison Smart — APAC & Middle East
+max.crumpton@edisonsmart.com | +971 (0) 555 382384`},
+
+  // SINGAPORE
+  {id:"okx-sg",region:"SGP",name:"OKX Singapore",sector:"Crypto Exchange — Global Engineering Hub",city:"Singapore",
+   signal:"500+ open roles · Global Product & Engineering hub · MAS licensed",
+   roles:["Senior Software Engineer Trading","ML Engineer Risk","Quant Analyst","Compliance Product Manager","Data Scientist"],
+   hm:"Head of Talent Acquisition — APAC / VP Engineering Singapore",
+   followup:"Day 3: Identify 2 OKX Singapore roles open longest — reference by name in LinkedIn.\nDay 9: Singapore crypto engineering salary benchmark.\nDay 16: Propose a role deep-dive call on one persistent open search.",
+   template:`Dear {{CONTACT}},
+
+With OKX's Singapore office serving as the global Product and Engineering hub, the scale of hiring you need to execute is substantial. Finding senior engineers with genuine crypto trading platform experience — not general tech — is notoriously difficult in Singapore's competitive talent market.
+
+Edison Smart works with crypto-native engineers and product managers across Singapore, Hong Kong and APAC who are not actively on job boards. We pre-qualify on trading systems knowledge and high-throughput architecture experience.
+
+Would a conversation about your most stubborn open roles make sense?
+
+Best,
+{{SENDER}}
+Edison Smart — APAC & Middle East
+ross.porter@edisonsmart.com | +971 (0) 5488 86900`},
+
+  {id:"gsr",region:"SGP",name:"GSR Markets",sector:"Crypto Market Making / OTC / DeFi",city:"Singapore",
+   signal:"First dual MAS + FCA licensed crypto liquidity provider · DeFi Trading Engineer CONFIRMED open",
+   roles:["DeFi Trading Engineer","Quantitative Strategist","Software Engineer Exchange Connectivity","Trading Operations Analyst","Cloud Infrastructure Engineer"],
+   hm:"Co-Founder — Rich Rosenblum or Alexis Sirkia / Head of People",
+   followup:"Day 2: Send 2 anonymised quant/DeFi profiles — lead with substance not pitch.\nDay 7: Reference GSR's dual MAS+FCA milestone — shows you track their journey.\nDay 14: Retained search proposal for DeFi Trading Engineer (confirmed open).",
+   template:`Dear {{CONTACT}},
+
+GSR's dual MAS and FCA licensing — a first for any crypto liquidity provider — reflects the institutional quality standards you apply to everything, including talent.
+
+At Edison Smart, we specialise in placing quantitative researchers, DeFi trading engineers and algorithmic developers into crypto-native market makers across Singapore and APAC. We understand the talent profile: ex-Goldman, Two Sigma, Citadel calibre professionals with genuine crypto market knowledge.
+
+I'd welcome a call to discuss your current priority hires.
+
+Best,
+{{SENDER}}
+Edison Smart — APAC & Middle East
+ross.porter@edisonsmart.com | +971 (0) 5488 86900`},
+
+  {id:"matrixport",region:"SGP",name:"Matrixport",sector:"Digital Asset Financial Services",city:"Singapore",
+   signal:"$10B AUM · $5B+ monthly trading volume · HR Business Partner role LIVE on LinkedIn",
+   roles:["Institutional Sales Manager","OTC Trading Specialist","Product Manager Structured Products","Compliance Officer MAS","HR Business Partner (LIVE role)"],
+   hm:"CEO — Jihan Wu / HR Business Partner being hired",
+   followup:"Day 3: Reference the live HR Business Partner role — shows you track their careers page.\nDay 8: Institutional trading talent benchmark for Singapore.\nDay 15: Meeting request.",
+   template:`Dear {{CONTACT}},
+
+Matrixport's $10B AUM and breadth across custody, OTC, structured products and lending positions you as Asia's most complete digital asset platform — which means a very wide range of specialist talent needs running concurrently.
+
+I noticed you're actively hiring an HR Business Partner, which signals acceleration across all hiring. At Edison Smart, we place institutional sales managers, OTC traders, product managers and compliance officers into digital asset platforms across Singapore and APAC.
+
+I'd love to understand which functions are your priority hires this quarter.
+
+Best,
+{{SENDER}}
+Edison Smart — APAC & Middle East
+ross.porter@edisonsmart.com | +971 (0) 5488 86900`},
+
+  {id:"hextrust-sg",region:"SGP",name:"Hex Trust Singapore",sector:"Digital Asset Custody / OTC",city:"Singapore",
+   signal:"Series B $88M · MAS licensed · 5 offices — SG, HK, Dubai, Italy, Vietnam",
+   roles:["Senior Business Development Manager","Head of Institutional Sales APAC","Compliance Analyst MAS","Trading Operations Specialist","Head of Staking"],
+   hm:"CEO — Alessio Quaglini / Chief Commercial Officer",
+   followup:"Day 3: LinkedIn connect to CEO — reference multi-market expansion.\nDay 9: Custody operations talent landscape — rare profile.\nDay 16: Group-level partnership proposal across SG, HK and Dubai.",
+   template:`Dear Alessio,
+
+Hex Trust's expansion across Singapore, Hong Kong, Dubai and beyond is impressive — and operating bank-grade custody across five markets simultaneously creates a genuinely specialist talent challenge.
+
+At Edison Smart, we cover Singapore, Hong Kong and Dubai — three of Hex Trust's five markets. We understand the Hex Trust talent profile: professionals who combine institutional financial services credibility with digital asset technical knowledge.
+
+Given your multi-market expansion, I'd welcome the chance to discuss a group-level talent partnership.
+
+Best,
+{{SENDER}}
+Edison Smart — APAC & Middle East
+ross.porter@edisonsmart.com | +971 (0) 5488 86900`},
+
+  {id:"amber",region:"SGP",name:"Amber Group",sector:"Crypto Financial Services / Trading",city:"Singapore",
+   signal:"Series C $300M at $3B valuation · Trading, lending, structured products, asset management",
+   roles:["Quantitative Researcher","Institutional Sales VP","Head of Risk","Product Manager Trading","Compliance Officer MAS"],
+   hm:"CEO — Michael Wu / Head of People / VP Talent",
+   followup:"Day 3: LinkedIn connect to CEO Michael Wu — reference Amber's multi-product breadth.\nDay 9: Send quant researcher and institutional sales talent notes.\nDay 16: Formal meeting with Head of People.",
+   template:`Dear {{CONTACT}},
+
+Amber Group's breadth across trading, lending, structured products and asset management requires an exceptionally diverse but specialist talent strategy — from quant researchers to institutional sales VPs to MAS compliance officers.
+
+At Edison Smart, we cover this entire spectrum across Singapore and APAC. We understand the Amber talent profile: people who thrive at the intersection of TradFi precision and crypto-native speed.
+
+I'd love to understand your current priority hires.
+
+Best,
+{{SENDER}}
+Edison Smart — APAC & Middle East
+ross.porter@edisonsmart.com | +971 (0) 5488 86900`},
+
+  {id:"wintermute",region:"SGP",name:"Wintermute Asia",sector:"Algorithmic Trading / Market Making",city:"Singapore",
+   signal:"$3B+ daily trading · MAS licensed · DeFi, algo, OTC all expanding · 2026 intern cohort active",
+   roles:["Algorithmic Trader","DeFi Trading Engineer","Software Engineer Exchange Connectivity","ML Engineer Alpha Generation","BD Manager OTC"],
+   hm:"CEO — Evgeny Gaevoy / Head of People",
+   followup:"Day 2: Share 1–2 anonymised algorithmic trader profiles. No pitch — just quality candidates.\nDay 7: Reference Wintermute's DeFi expansion specifically.\nDay 14: Retained search proposal for DeFi Trading Engineer.",
+   template:`Dear {{CONTACT}},
+
+Wintermute's combination of HFT precision and DeFi innovation creates one of the most specific talent profiles in the market — people who come from top-tier quant trading backgrounds but genuinely understand on-chain systems.
+
+At Edison Smart, that narrow profile is our speciality. We have relationships with algorithmic traders, exchange connectivity engineers and DeFi specialists across Singapore and London who understand Wintermute's world.
+
+I'd love to share a couple of relevant profiles.
+
+Best,
+{{SENDER}}
+Edison Smart — APAC & Middle East
+ross.porter@edisonsmart.com | +971 (0) 5488 86900`},
+
+  {id:"coinbase-sg",region:"SGP",name:"Coinbase Singapore",sector:"Crypto Exchange — Institutional",city:"Singapore",
+   signal:"NASDAQ listed · MAS licensed · Growing APAC institutional operations",
+   roles:["Institutional Sales Manager APAC","Compliance Analyst MAS","Software Engineer Exchange","Head of BD Partnerships","Risk & Policy Analyst"],
+   hm:"Head of APAC / Regional Director Singapore / Head of Talent Acquisition APAC",
+   followup:"Day 4: Ask about formal vendor/PSL application process — Coinbase uses structured procurement.\nDay 10: Submit preferred supplier application.\nDay 17: Follow up on PSL status.",
+   template:`Dear {{CONTACT}},
+
+Coinbase's Singapore operation and MAS licence position you as one of the most credible institutional digital asset platforms in APAC. The talent you need — MAS compliance specialists, institutional sales managers, policy analysts — sits at a specific intersection of TradFi and crypto.
+
+At Edison Smart, that's our network. We'd welcome the chance to support your APAC hiring, particularly for the specialist roles your internal team finds hardest to fill.
+
+Best,
+{{SENDER}}
+Edison Smart — APAC & Middle East
+ross.porter@edisonsmart.com | +971 (0) 5488 86900`},
+
+  {id:"alphalab",region:"SGP",name:"AlphaLab Capital",sector:"Crypto Quant Trading",city:"Singapore",
+   signal:"$2B+ daily trading · 40+ exchanges · 1,000s of algorithms · Elite quant firm",
+   roles:["Quantitative Researcher","Algorithm Developer","HFT Systems Engineer","DeFi Trading Analyst","Risk Systems Developer"],
+   hm:"CIO / Head of Trading / Head of Technology",
+   followup:"Day 2: Send 2 anonymised quant researcher profiles with clear technical depth.\nDay 7: DeFi automation talent availability note for Singapore.\nDay 14: Retained quant search proposal.",
+   template:`Dear {{CONTACT}},
+
+AlphaLab's scale — $2B+ daily across 40+ exchanges with thousands of algorithms running 24/7 — demands a very specific type of talent: people who understand quantitative trading, low-latency systems and crypto markets simultaneously.
+
+At Edison Smart, that's our entire focus. We pre-qualify on technical depth, not CV keywords.
+
+I'd welcome a call to understand your current priority hires and show you how we approach finding talent at this level.
+
+Best,
+{{SENDER}}
+Edison Smart — APAC & Middle East
+ross.porter@edisonsmart.com | +971 (0) 5488 86900`},
+
+  {id:"cryptocom-sg",region:"SGP",name:"Crypto.com Singapore",sector:"Crypto Exchange",city:"Singapore",
+   signal:"Singapore regional HQ · MAS licensed · APAC institutional business growing",
+   roles:["Institutional Business Manager APAC","MAS Compliance Analyst","Head of Regulatory Affairs","Product Manager DeFi","Head of BD Partnerships"],
+   hm:"Head of APAC / Regional President / Head of Talent Acquisition APAC",
+   followup:"Day 4: Ask about vendor registration or PSL process.\nDay 10: Submit formal application.\nDay 17: Follow up on preferred supplier status.",
+   template:`Dear {{CONTACT}},
+
+With Crypto.com's APAC regional headquarters in Singapore and MAS licence, the demand for MAS-experienced compliance professionals and institutional relationship managers is clearly ongoing.
+
+At Edison Smart, we cover this talent pool across Singapore and APAC. We'd welcome a conversation about your most challenging open roles and how we could accelerate those searches.
+
+Best,
+{{SENDER}}
+Edison Smart — APAC & Middle East
+ross.porter@edisonsmart.com | +971 (0) 5488 86900`},
+
+  {id:"dbs-ddex",region:"SGP",name:"DBS Digital Exchange (DDEx)",sector:"Institutional Digital Asset Exchange",city:"Singapore",
+   signal:"DBS bank's member-only digital exchange · Security tokens + crypto · Growing product team",
+   roles:["Head of Digital Asset Products","Institutional Sales Manager DDEx","Blockchain Engineer","Compliance Officer MAS digital assets","Head of Trading Digital Assets"],
+   hm:"Head of DBS Digital Exchange / MD Digital Assets / Head of Talent Digital & Technology",
+   followup:"Day 4: LinkedIn connect to Head of DDEx — TradFi-meets-crypto note.\nDay 10: Note on TradFi-to-digital-asset candidate landscape in Singapore.\nDay 17: Formal meeting request with HR Director.",
+   template:`Dear {{CONTACT}},
+
+DBS Digital Exchange's position as Asia's most credible institutional digital asset platform creates a genuinely unique talent challenge: candidates who meet DBS's rigorous TradFi standards AND bring genuine digital asset expertise.
+
+At Edison Smart, we specialise precisely in this intersection — professionals from bulge bracket banks and top-tier financial institutions who have made the credible move into digital assets.
+
+I'd love to understand your current DDEx hiring priorities.
+
+Best,
+{{SENDER}}
+Edison Smart — APAC & Middle East
+ross.porter@edisonsmart.com | +971 (0) 5488 86900`},
+
+  // HONG KONG
+  {id:"hashkey-hk",region:"HKG",name:"HashKey Exchange",sector:"Digital Asset Exchange — HKMA Licensed",city:"Hong Kong",
+   signal:"Fastest-growing HK fintech 2026 (FT APAC) · Expanding OTC, tokenisation, cloud, UAE simultaneously",
+   roles:["OTC Trading Desk Lead","Head of Tokenisation","Institutional Sales Manager","Blockchain Infrastructure Engineer","VP BD APAC"],
+   hm:"CEO — Livio Weng / Group Chief People Officer",
+   followup:"Day 3: Group-level partnership proposal — Edison Smart across HK, UAE and Singapore.\nDay 10: RWA tokenisation talent landscape note.\nDay 18: Joint intro call with UAE team (Max Crumpton).",
+   template:`Dear {{CONTACT}},
+
+HashKey Exchange's recognition as one of Asia's fastest-growing fintechs in 2026, combined with the launch of HashKey Global MENA, represents an extraordinary growth trajectory — requiring exceptional talent across multiple geographies simultaneously.
+
+At Edison Smart, we operate across Hong Kong, Dubai and Singapore — three of the four markets where HashKey is now active. We've placed OTC traders, tokenisation specialists, institutional sales professionals and compliance officers across these markets.
+
+Given your simultaneous multi-market expansion, we'd welcome the chance to discuss a group-level talent partnership.
+
+Best,
+{{SENDER}}
+Edison Smart — APAC & Middle East
+ross.porter@edisonsmart.com | +971 (0) 5488 86900`},
+
+  {id:"osl",region:"HKG",name:"OSL Group",sector:"Digital Asset Exchange — SFC Licensed",city:"Hong Kong",
+   signal:"🚨 3 CONFIRMED LIVE ROLES: Talent Acquisition Partner · BD Manager Web3 · PR Lead Crypto HK/SG",
+   roles:["Talent Acquisition Partner (LIVE)","BD Manager Web3 (LIVE)","PR Lead Crypto HK/SG (LIVE)","Institutional Brokerage Manager","Head of Stablecoin Products"],
+   hm:"CEO — Wayne Trench / Head of Talent / COO",
+   followup:"Day 1: URGENT — 3 confirmed live roles. Contact within 24 hours.\nDay 3: Send 2–3 relevant candidate profiles for the BD Manager Web3 role.\nDay 8: Follow up — offer to help fill the TA Partner role too.",
+   template:`Dear {{CONTACT}},
+
+I noticed OSL is actively hiring across several key roles — BD Manager Web3 and Talent Acquisition Partner among them — which tells me you're scaling across both business and people functions simultaneously.
+
+At Edison Smart, we specialise in exactly the talent profile your current openings demand: Web3-native BD professionals with institutional credibility, and talent acquisition specialists who understand digital asset recruiting.
+
+I'd love to discuss how we could support your current searches and build a longer-term partnership.
+
+Best,
+{{SENDER}}
+Edison Smart — APAC & Middle East
+ross.porter@edisonsmart.com | +971 (0) 5488 86900`},
+
+  {id:"airwallex",region:"HKG",name:"Airwallex",sector:"Cross-Border Payments / Fintech",city:"Hong Kong",
+   signal:"$6.2B valuation · Series F $300M May 2025 · MENA entry underway",
+   roles:["Senior Compliance Manager APAC","Payments Partnerships Lead","Enterprise Sales Manager","Head of Regulatory Affairs","VP BD Middle East"],
+   hm:"Global Head of People / Head of Compliance APAC / VP BD MENA",
+   followup:"Day 4: MENA payments regulatory overview — shows market-specific knowledge.\nDay 10: Comment on a recent Airwallex press release — informed outreach.\nDay 17: Ask about PSL process and submit formal vendor application.",
+   template:`Dear {{CONTACT}},
+
+Airwallex's Series F signals the next chapter is about scaling the right team across your global markets. The talent you need — APAC compliance specialists, payments BD leaders, enterprise sales managers — sits at the intersection of traditional financial services and modern fintech.
+
+At Edison Smart, we cover Hong Kong, Singapore and Dubai — three of Airwallex's key markets. We place compliance officers, BD leaders and payments professionals who have exactly this profile.
+
+I'd love to understand your priority hires for the next two quarters.
+
+Best,
+{{SENDER}}
+Edison Smart — APAC & Middle East
+ross.porter@edisonsmart.com | +971 (0) 5488 86900`},
+
+  {id:"bowtie",region:"HKG",name:"Bowtie",sector:"InsurTech",city:"Hong Kong",
+   signal:"Fastest-growing HK fintech 2026 · Series C up to $70M · Largest Asian digital health insurer round",
+   roles:["Head of Sales & Marketing","Actuarial Analyst","Head of Compliance HKIA","Digital Product Manager","Partnerships Lead"],
+   hm:"CEO — Fred Ngan / CPO / Head of HR",
+   followup:"Day 3: LinkedIn connect to CEO Fred Ngan — fastest-growing recognition.\nDay 9: HKIA compliance talent landscape note.\nDay 16: Formal meeting request.",
+   template:`Dear Fred,
+
+Congratulations on Bowtie's Series C and being named one of Asia's fastest-growing fintechs. The direct-to-consumer digital health insurance model is genuinely transforming the HK market.
+
+Scaling to the next level requires specialist talent: HKIA compliance officers, actuarial professionals and digital product managers who understand regulated insurance products. That combination is genuinely difficult to find.
+
+At Edison Smart, we cover the HK fintech and financial services talent pool across all these disciplines.
+
+I'd love to understand your hiring priorities.
+
+Best,
+{{SENDER}}
+Edison Smart — APAC & Middle East
+ross.porter@edisonsmart.com | +971 (0) 5488 86900`},
+
+  {id:"welab",region:"HKG",name:"WeLab Bank",sector:"Digital Banking — HKMA Licensed",city:"Hong Kong",
+   signal:"First profitable quarter Q1 2025 · AI-first partnership with Google · 50M+ users",
+   roles:["Head of AI/ML Products","Senior Data Scientist","Compliance Officer HKMA","Head of Credit Risk","Engineering Director"],
+   hm:"CEO — Simon Loong / CTO / Head of People",
+   followup:"Day 3: LinkedIn connect to CTO and Head of People.\nDay 9: AI/ML talent benchmark for HK digital banking.\nDay 16: Meeting request — frame around Google AI partnership talent needs.",
+   template:`Dear {{CONTACT}},
+
+WeLab Bank's AI-first strategy — in partnership with Google — and your first profitable quarter signal a new phase of institutional-quality growth. Building the AI engineering and data science team to deliver on that strategy is one of the hardest talent challenges in HK's financial services market.
+
+At Edison Smart, we place senior data scientists, ML engineers and HKMA compliance officers into digital banks and fintech platforms across Hong Kong.
+
+I'd love to understand your current talent priorities.
+
+Best,
+{{SENDER}}
+Edison Smart — APAC & Middle East
+ross.porter@edisonsmart.com | +971 (0) 5488 86900`},
+
+  {id:"statrys",region:"HKG",name:"Statrys",sector:"Cross-Border Payments / Fintech",city:"Hong Kong",
+   signal:"Fastest-growing APAC fintech 2026 (FT) · HK, SG and EU operations",
+   roles:["Head of Sales HK/SG","Compliance Officer HKMA","Senior Payments Operations","BD Manager","Customer Success Lead"],
+   hm:"CEO — Bertrand Théaud / Head of People",
+   followup:"Day 3: LinkedIn connect to CEO — fastest-growing recognition.\nDay 9: HK & SG salary benchmark.\nDay 15: Meeting request with CEO.",
+   template:`Dear Bertrand,
+
+Congratulations on Statrys being named one of APAC's fastest-growing fintechs in 2026 — a well-deserved recognition.
+
+Scaling a cross-border payments platform requires exceptional commercial and compliance talent: people who understand the regulatory complexity of multi-jurisdiction payments AND the sales motion for SME clients.
+
+At Edison Smart, we place sales leaders and compliance officers across Hong Kong and Singapore. I'd love to understand your current priority hires.
+
+Best,
+{{SENDER}}
+Edison Smart — APAC & Middle East
+ross.porter@edisonsmart.com | +971 (0) 5488 86900`},
+
+  {id:"hashkey-cap",region:"HKG",name:"HashKey Capital",sector:"Digital Asset Venture / Fund",city:"Hong Kong",
+   signal:"Leading digital asset fund in Asia · AUM $500M+ · SFC licensed · Portfolio across DeFi + Web3",
+   roles:["Investment Analyst Web3","Head of Research","Portfolio Manager","Compliance Officer SFC","Head of DeFi Investments"],
+   hm:"Managing Partner / Head of Investments / Head of People (HashKey Group)",
+   followup:"Day 4: LinkedIn connect to Managing Partner — reference HashKey's broad APAC expansion.\nDay 10: Web3 investment talent landscape note.\nDay 17: Meeting request.",
+   template:`Dear {{CONTACT}},
+
+HashKey Capital's position as Asia's leading digital asset fund manager creates a very specific talent requirement: investment professionals who understand both institutional fund management and the technical intricacies of Web3, DeFi and blockchain infrastructure.
+
+At Edison Smart, we access professionals at exactly that intersection — from traditional VC and asset management backgrounds who have made the credible move into digital assets.
+
+I'd love to understand your current team expansion priorities.
+
+Best,
+{{SENDER}}
+Edison Smart — APAC & Middle East
+ross.porter@edisonsmart.com | +971 (0) 5488 86900`},
+
+  {id:"sbi-digital",region:"HKG",name:"SBI Digital Markets",sector:"Institutional Digital Assets / Banking",city:"Hong Kong",
+   signal:"SBI Holdings backed · Institutional digital assets, tokenisation, structured products",
+   roles:["Head of Digital Asset Products","Tokenisation Specialist","Institutional Sales Digital Assets","Compliance Officer HKMA","Blockchain Engineer"],
+   hm:"CEO SBI Digital Markets / Head of APAC Digital Assets / Head of HR Digital Division",
+   followup:"Day 4: LinkedIn connect to CEO and HR Director.\nDay 10: Tokenisation talent landscape note — RWA specialists in short supply.\nDay 17: Formal meeting.",
+   template:`Dear {{CONTACT}},
+
+SBI Digital Markets' institutional digital asset platform creates a talent challenge common to TradFi-backed digital ventures: finding professionals with the institutional polish of traditional banking AND genuine digital asset expertise.
+
+At Edison Smart, we specialise in this intersection. Our candidates come from institutional backgrounds and have made the credible move into digital assets — exactly what SBI Digital Markets needs.
+
+I'd welcome the chance to discuss your hiring priorities.
+
+Best,
+{{SENDER}}
+Edison Smart — APAC & Middle East
+ross.porter@edisonsmart.com | +971 (0) 5488 86900`},
+
+  {id:"hextrust-hk",region:"HKG",name:"Hex Trust HK",sector:"Digital Asset Custody / OTC",city:"Hong Kong",
+   signal:"SFC licensed · Group expansion across 5 markets · Group-level partnership opportunity",
+   roles:["Head of OTC Trading HK","Institutional Relationship Manager","Compliance Officer SFC","Head of Custody Operations","BD Manager APAC"],
+   hm:"CEO — Alessio Quaglini (group level) / Head of HK Operations",
+   followup:"Day 3: Reference both HK and UAE Hex Trust operations — group-level awareness.\nDay 9: Group partnership proposal — Edison Smart covers HK, SG and Dubai.\nDay 16: Video call with CEO for group partnership.",
+   template:`Dear Alessio,
+
+With Hex Trust now operating across Hong Kong, Singapore, Dubai, Italy and Vietnam, managing multiple recruitment relationships across those markets must be a significant coordination challenge.
+
+At Edison Smart, we operate across Hong Kong, Singapore and Dubai — three of your five markets. We'd welcome the opportunity to serve as a consistent group-level talent partner, reducing fragmentation and ensuring coherent hiring standards across your APAC and MENA operations.
+
+I'd love to discuss this with you directly.
+
+Best,
+{{SENDER}}
+Edison Smart — APAC & Middle East
+ross.porter@edisonsmart.com | +971 (0) 5488 86900`},
+
+  // QATAR
+  {id:"partior",region:"QAT",name:"Partior (QFC Lab)",sector:"Blockchain Settlement / Payments",city:"Doha",
+   signal:"J.P. Morgan, DBS, Standard Chartered backed · Series B $60M · QFC Digital Assets Lab participant",
+   roles:["Head of Qatar Operations","Business Development Manager","Compliance Officer QFC","Blockchain Engineer","Head of Partnerships MENA"],
+   hm:"CEO — Humphrey Valenbreder / Head of MENA Operations / COO",
+   followup:"Day 3: Reference QFC Digital Assets Lab participation specifically.\nDay 8: MENA blockchain talent landscape note.\nDay 15: Meeting request with MENA Head.",
+   template:`Dear {{CONTACT}},
+
+Partior's inclusion in the QFC Digital Assets Lab — alongside J.P. Morgan, DBS and Standard Chartered backing — positions you as one of the most credible blockchain settlement firms expanding into Qatar.
+
+Building a Qatar team for a regulatory sandbox environment requires professionals who combine blockchain infrastructure knowledge with Middle East financial services experience. That's a rare combination.
+
+At Edison Smart, we cover both the MENA talent market and the digital asset talent pool across APAC. I'd love to understand your Qatar team build priorities.
+
+Best,
+{{SENDER}}
+Edison Smart — APAC & Middle East
+max.crumpton@edisonsmart.com | +971 (0) 555 382384`},
+
+  {id:"settlemint",region:"QAT",name:"SettleMint (QFC Lab)",sector:"Blockchain Infrastructure / Enterprise",city:"Doha",
+   signal:"Series B backed · Tim Draper + Molten Ventures · QFC Digital Assets Lab participant",
+   roles:["Head of MENA Operations","Enterprise Sales Manager","Blockchain Solutions Architect","Compliance Officer QFC","Head of Partnerships"],
+   hm:"CEO — Matthew Van Niekerk / Head of MENA",
+   followup:"Day 3: LinkedIn connect to CEO Matthew Van Niekerk.\nDay 8: Enterprise blockchain talent landscape for Qatar and MENA.\nDay 15: Meeting request.",
+   template:`Dear Matthew,
+
+SettleMint's selection for the QFC Digital Assets Lab is a significant validation of your enterprise blockchain platform. Building the team to execute on that opportunity — in a market where enterprise blockchain talent is genuinely scarce — is your most immediate challenge.
+
+At Edison Smart, we have a regional talent network across UAE and the Gulf, covering enterprise technology, blockchain and financial services professionals who can hit the ground running in Qatar.
+
+I'd love to understand your Qatar team build priorities.
+
+Best,
+{{SENDER}}
+Edison Smart — APAC & Middle East
+max.crumpton@edisonsmart.com | +971 (0) 555 382384`},
+
+  {id:"mintus",region:"QAT",name:"Mintus (QFC Lab)",sector:"Asset Tokenisation / RWA",city:"Doha",
+   signal:"QFC Digital Assets Lab participant · RWA tokenisation · Growing team as Qatar embraces RWA framework",
+   roles:["Head of Business Development","Tokenisation Specialist","Compliance Officer QFC","Head of Legal","Partnerships Manager"],
+   hm:"CEO / Co-Founder / Head of Operations",
+   followup:"Day 2: LinkedIn connect to CEO directly — early stage, direct approach is right.\nDay 5: Share what a typical RWA/tokenisation specialist looks like — immediate value.\nDay 12: Phone call for 3-month hiring roadmap.",
+   template:`Dear {{CONTACT}},
+
+Mintus's focus on real-world asset tokenisation places you at the most exciting intersection of blockchain and traditional finance. Building the right team quickly — BD, legal, compliance and tokenisation specialists — is critical to capitalising on the QFC Digital Assets Framework opportunity.
+
+At Edison Smart, we specialise in digital asset talent across the Middle East. We can help you build your Qatar team fast, with pre-vetted candidates who understand both RWA tokenisation and the QFC regulatory environment.
+
+I'd love to understand your immediate hiring priorities.
+
+Best,
+{{SENDER}}
+Edison Smart — APAC & Middle East
+max.crumpton@edisonsmart.com | +971 (0) 555 382384`},
+
+  {id:"taurus",region:"QAT",name:"Taurus SA (QFC)",sector:"Digital Asset Custody / Tokenisation",city:"Doha",
+   signal:"Series B $65M · Deutsche Bank + Credit Suisse + Pictet backed · QFC Lab participant",
+   roles:["Head of MENA Operations","Institutional Sales Manager","Custody Operations Specialist","BD Manager MENA Banks","Head of Tokenisation MENA"],
+   hm:"CEO — Lamine Brahimi / Head of MENA / CCO",
+   followup:"Day 3: Reference Deutsche Bank and Pictet backing — institutional positioning.\nDay 9: Institutional custody talent landscape for MENA.\nDay 16: Meeting request.",
+   template:`Dear {{CONTACT}},
+
+Taurus's institutional digital asset infrastructure — backed by Deutsche Bank and Pictet — is among the most credible custody and tokenisation platforms in the market. Your QFC participation and MENA expansion reflects that institutional ambition.
+
+Finding professionals who combine institutional custody knowledge with Gulf market relationships is a genuinely rare profile. At Edison Smart, we have exactly this network across the UAE and Qatar.
+
+I'd welcome the chance to understand your MENA team build priorities.
+
+Best,
+{{SENDER}}
+Edison Smart — APAC & Middle East
+max.crumpton@edisonsmart.com | +971 (0) 555 382384`},
+
+  {id:"qnb",region:"QAT",name:"Qatar National Bank — Digital",sector:"Digital Banking / MENA's Largest Bank",city:"Doha",
+   signal:"$300B+ assets · Largest MENA bank · Active blockchain, digital payments and open banking push",
+   roles:["Head of Digital Banking","Blockchain Architect","Head of Open Banking","Innovation Lab Director","Data Science Lead"],
+   hm:"Chief Digital Officer / Head of Innovation / Head of Talent Technology Division",
+   followup:"Day 4: LinkedIn connect to Chief Digital Officer and Technology HR Director.\nDay 10: Digital banking talent benchmark for Qatar and the Gulf.\nDay 17: Formal meeting with Technology HR Director.",
+   template:`Dear {{CONTACT}},
+
+QNB's digital transformation programme — the largest in the MENA region by scale — demands talent that sits at the intersection of banking rigour and fintech innovation. Blockchain architects, open banking product managers and digital payments specialists who can operate within a regulated bank environment are a genuinely scarce profile.
+
+At Edison Smart, we work across financial services and digital asset talent in the Gulf with offices in Dubai.
+
+I'd welcome the chance to understand QNB's technology and innovation hiring priorities.
+
+Best,
+{{SENDER}}
+Edison Smart — APAC & Middle East
+max.crumpton@edisonsmart.com | +971 (0) 555 382384`},
+
+  {id:"blade-labs",region:"QAT",name:"Blade Labs (QFC Lab)",sector:"Digital Asset Infrastructure / Hedera",city:"Doha",
+   signal:"QFC Digital Assets Lab · Hedera network · Backed by Hashgraph Association",
+   roles:["Head of BD MENA","Product Manager","Software Engineer Blockchain","Compliance Officer QFC","Head of Partnerships"],
+   hm:"CEO / Co-Founder / Head of Operations",
+   followup:"Day 2: LinkedIn connect to CEO directly.\nDay 5: 'What's your first hire priority? I'll have candidates this week.'\nDay 10: Send 2 relevant profiles — BD/compliance focus.",
+   template:`Dear {{CONTACT}},
+
+Blade Labs's infrastructure build on Hedera network and your QFC Digital Assets Lab selection positions you well for Qatar's emerging digital asset ecosystem.
+
+Building the team quickly — product, BD, engineering and compliance — while navigating QFC regulatory requirements is a significant challenge at startup scale.
+
+At Edison Smart, we move at startup speed. We can have pre-qualified candidates in front of you within days.
+
+I'd love to understand your immediate hiring needs.
+
+Best,
+{{SENDER}}
+Edison Smart — APAC & Middle East
+max.crumpton@edisonsmart.com | +971 (0) 555 382384`},
+
+  {id:"doha-bank",region:"QAT",name:"Doha Bank — Digital Banking",sector:"Commercial Banking / Digital Finance",city:"Doha",
+   signal:"Qatar's leading private bank · $25B+ assets · Active digital banking and blockchain programme",
+   roles:["Head of Digital Banking","Fintech Partnerships Manager","Blockchain Solutions Lead","Digital Product Manager","Head of Innovation"],
+   hm:"CEO — Andrew Wildblood / Chief Digital Officer / HR Director",
+   followup:"Day 4: LinkedIn connect to Chief Digital Officer.\nDay 10: Digital banking talent benchmark for Qatar.\nDay 17: Meeting request with CDO and HR Director.",
+   template:`Dear {{CONTACT}},
+
+Doha Bank's digital banking and fintech innovation programme requires talent that combines the discipline of regulated banking with the innovation mindset of a technology company. That intersection is increasingly difficult to fill through traditional banking recruitment channels.
+
+At Edison Smart, we work across both financial services and digital asset talent in the Gulf, with offices in Dubai.
+
+I'd love to understand your innovation and digital team hiring priorities.
+
+Best,
+{{SENDER}}
+Edison Smart — APAC & Middle East
+max.crumpton@edisonsmart.com | +971 (0) 555 382384`},
+
+  {id:"cbq",region:"QAT",name:"Commercial Bank of Qatar — Digital",sector:"Banking / Fintech",city:"Doha",
+   signal:"Second largest private bank in Qatar · $20B+ assets · Active digital payments + open banking",
+   roles:["Head of Digital Products","Fintech Partnership Manager","Payments Innovation Lead","Digital Risk Officer","Senior Product Manager Mobile Banking"],
+   hm:"Chief Digital Officer / Head of Digital Banking / Head of HR",
+   followup:"Day 4: LinkedIn connect to CDO and HR Director.\nDay 10: Send digital payments talent benchmark for Qatar.\nDay 17: Meeting request.",
+   template:`Dear {{CONTACT}},
+
+Commercial Bank's digital payments and fintech partnership strategy requires professionals at the intersection of banking compliance and product innovation — a talent profile that traditional banking recruitment channels consistently fail to fill.
+
+At Edison Smart, we cover both financial services and fintech talent across Qatar and the Gulf.
+
+I'd love to understand your digital banking team priorities.
+
+Best,
+{{SENDER}}
+Edison Smart — APAC & Middle East
+max.crumpton@edisonsmart.com | +971 (0) 555 382384`},
+
+  {id:"qfc-authority",region:"QAT",name:"QFC Authority — Strategic Partner",sector:"Regulatory / Business Hub / Referral Channel",city:"Doha",
+   signal:"44% surge in QFC licensing applications · 2,300 applications at Web Summit Qatar 2026 · MoU with Global Blockchain Business Council",
+   roles:["STRATEGIC CHANNEL — not a direct hire client","Goal: become QFC's recommended recruitment partner","Access to all new fintech entrants to Qatar via QFC BD team"],
+   hm:"CEO — Yousuf Mohamed Al-Jaida / Head of Business Development QFC",
+   followup:"Day 1: Research QFC BD team on LinkedIn and connect.\nDay 5: Submit formal partner introduction proposal — one page, focused on digital assets community.\nDay 14: Meeting with QFC BD Director. Goal: MoU or referral partner status.",
+   template:`Dear {{CONTACT}},
+
+With 2,300 licensing applications at Web Summit Qatar 2026 — a 44% year-on-year surge — the talent challenge facing QFC's growing community of fintech, digital asset and blockchain companies has never been greater.
+
+Edison Smart is a specialist multi-asset trading and fintech talent firm with offices in Dubai and coverage across the Gulf. We would be honoured to be introduced as QFC's recommended recruitment partner to new entrant companies, particularly those in digital assets, payments and financial technology.
+
+Would a conversation with your BD team make sense to explore this?
+
+Best,
+{{SENDER}}
+Edison Smart — APAC & Middle East
+max.crumpton@edisonsmart.com | +971 (0) 555 382384`},
+
+  {id:"altdrx",region:"QAT",name:"AltDRX (QFC Lab)",sector:"Real World Asset Tokenisation",city:"Doha",
+   signal:"QFC Digital Assets Lab participant · Alternative asset tokenisation · Commercially interesting",
+   roles:["Head of BD MENA","Tokenisation Product Manager","Legal & Compliance Officer QFC","Head of Partnerships","Senior Blockchain Engineer"],
+   hm:"CEO / Co-Founder",
+   followup:"Day 2: LinkedIn direct to CEO.\nDay 5: 'What's your first hire? I'll have candidates this week.'\nDay 10: Send 2 relevant profiles — BD/compliance focus.",
+   template:`Dear {{CONTACT}},
+
+AltDRX's focus on alternative asset tokenisation through the QFC Digital Assets Lab places you at the frontier of Qatar's emerging digital finance ecosystem.
+
+Building the team fast — BD, compliance, product, engineering — while operating in a regulatory sandbox environment requires someone who understands both startup pace and QFC regulatory requirements.
+
+At Edison Smart, we can have qualified candidates in front of you within days.
+
+I'd love to understand your immediate priorities.
+
+Best,
+{{SENDER}}
+Edison Smart — APAC & Middle East
+max.crumpton@edisonsmart.com | +971 (0) 555 382384`},
+];
+
+// ── Region colours ──────────────────────────────────────────────
+const REGION_CLASS = {UAE:'r-UAE',KSA:'r-KSA',SGP:'r-SGP',HKG:'r-HKG',QAT:'r-QAT'};
+const REGION_LABEL = {UAE:'UAE · Dubai',KSA:'KSA · Riyadh',SGP:'Singapore',HKG:'Hong Kong',QAT:'Qatar · Doha'};
+
+// ── State ───────────────────────────────────────────────────────
+let selectedCompany = null;
+let currentSubject  = '';
+let currentBody     = '';
+
+// ── Office init ─────────────────────────────────────────────────
+Office.onReady(info => {
+  if (info.host === Office.HostType.Outlook) {
+    initApp();
+  }
+});
+
+// Fallback for standalone testing
+if (typeof Office === 'undefined' || !Office.onReady) {
+  document.addEventListener('DOMContentLoaded', initApp);
+}
+
+function initApp() {
+  buildDropdown();
+  const savedKey = localStorage.getItem('es_api_key');
+  const savedSender = localStorage.getItem('es_sender_name');
+  if (savedKey) {
+    document.getElementById('screen-key').style.display = 'none';
+    document.getElementById('screen-main').style.display = 'flex';
+  }
+  if (savedSender) {
+    document.getElementById('sender-name').value = savedSender;
+  }
+}
+
+function buildDropdown() {
+  const sel = document.getElementById('company-select');
+  const regions = ['UAE','KSA','SGP','HKG','QAT'];
+  const labels = {UAE:'UAE / Dubai',KSA:'KSA / Riyadh',SGP:'Singapore',HKG:'Hong Kong',QAT:'Qatar / Doha'};
+  regions.forEach(r => {
+    const group = document.createElement('optgroup');
+    group.label = `── ${labels[r]} ──`;
+    COMPANIES.filter(c => c.region === r).forEach(c => {
+      const opt = document.createElement('option');
+      opt.value = c.id;
+      opt.textContent = c.name;
+      group.appendChild(opt);
+    });
+    sel.appendChild(group);
+  });
+}
+
+function onCompanyChange() {
+  const id = document.getElementById('company-select').value;
+  selectedCompany = COMPANIES.find(c => c.id === id) || null;
+  const strip = document.getElementById('co-strip');
+  const genBtn = document.getElementById('generate-btn');
+
+  // Hide preview on new selection
+  document.getElementById('email-preview-wrap').classList.remove('visible');
+  document.getElementById('followup-panel').style.display = 'none';
+  setPill(1);
+
+  if (!selectedCompany) { strip.classList.remove('visible'); genBtn.disabled = true; return; }
+
+  document.getElementById('co-name-disp').textContent = selectedCompany.name;
+  document.getElementById('co-meta-disp').innerHTML =
+    `<span class="region-badge ${REGION_CLASS[selectedCompany.region]}">${REGION_LABEL[selectedCompany.region]}</span>  ${selectedCompany.sector}  ·  ${selectedCompany.signal}`;
+  const rolesEl = document.getElementById('co-roles-disp');
+  rolesEl.innerHTML = '';
+  selectedCompany.roles.slice(0,5).forEach(r => {
+    const chip = document.createElement('span');
+    chip.className = 'role-chip';
+    chip.textContent = r;
+    rolesEl.appendChild(chip);
+  });
+  strip.classList.add('visible');
+  genBtn.disabled = false;
+}
+
+// ── API Key ─────────────────────────────────────────────────────
+function saveKey() {
+  const key = document.getElementById('api-key-input').value.trim();
+  const alertEl = document.getElementById('key-alert');
+  if (!key.startsWith('sk-ant-')) {
+    alertEl.className = 'alert alert-error visible';
+    alertEl.textContent = 'That doesn\'t look like a valid Anthropic API key. It should start with sk-ant-';
+    return;
+  }
+  localStorage.setItem('es_api_key', key);
+  document.getElementById('screen-key').style.display = 'none';
+  document.getElementById('screen-main').style.display = 'flex';
+}
+
+function showKeyScreen() {
+  document.getElementById('screen-main').style.display = 'none';
+  document.getElementById('screen-key').style.display = 'flex';
+}
+
+// ── Email generation ────────────────────────────────────────────
+async function generateEmail() {
+  if (!selectedCompany) return;
+  const apiKey = localStorage.getItem('es_api_key');
+  if (!apiKey) { showKeyScreen(); return; }
+
+  const contactName  = document.getElementById('contact-name').value.trim() || 'there';
+  const senderName   = document.getElementById('sender-name').value.trim() || 'Max Crumpton';
+  const contactEmail = document.getElementById('contact-email').value.trim();
+  localStorage.setItem('es_sender_name', senderName);
+
+  // Swap placeholders in base template
+  let baseEmail = selectedCompany.template
+    .replace(/{{CONTACT}}/g, contactName)
+    .replace(/{{SENDER}}/g, senderName);
+
+  showStatus('Claude is personalising your email...');
+  setPill(2);
+
+  const prompt = `You are an expert recruiter at Edison Smart, a specialist multi-asset trading and fintech talent firm based in the DMCC AI & Crypto Hub in Dubai.
+
+You need to write a compelling, personalised cold outreach email to a hiring decision-maker at ${selectedCompany.name} (${selectedCompany.sector}, ${selectedCompany.city}).
+
+KEY CONTEXT about this company:
+- Trigger / Signal: ${selectedCompany.signal}
+- Hiring Manager target: ${selectedCompany.hm}
+- Roles we can fill: ${selectedCompany.roles.join(', ')}
+
+USE this base email as your template — keep the core message and structure but make it feel fresh, specific and genuinely personalised. Do NOT just copy it word for word. Add one sharp observation specific to this company. Keep it concise (under 180 words excluding signature). Professional but warm tone. No buzzwords. No fluff:
+
+${baseEmail}
+
+Return ONLY the email content in this exact format:
+SUBJECT: [subject line here]
+---
+[email body here]
+
+Do not include any explanation before or after.`;
+
+  try {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 600,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+
+    const data = await resp.json();
+    if (data.error) throw new Error(data.error.message);
+
+    const raw = data.content[0].text.trim();
+    const parts = raw.split('---');
+    let subject = '', body = '';
+
+    if (parts.length >= 2) {
+      subject = parts[0].replace(/^SUBJECT:\s*/i,'').trim();
+      body    = parts.slice(1).join('---').trim();
+    } else {
+      subject = `Specialist talent for ${selectedCompany.name}`;
+      body    = raw;
+    }
+
+    currentSubject = subject;
+    currentBody    = body;
+
+    document.getElementById('preview-subject').textContent = subject;
+    document.getElementById('preview-body').value = body;
+    document.getElementById('email-preview-wrap').classList.add('visible');
+    hideStatus();
+    setPill(3);
+
+    const mainAlert = document.getElementById('main-alert');
+    mainAlert.className = 'alert alert-success visible';
+    mainAlert.textContent = 'Email generated. Review, edit if needed, then insert into Outlook.';
+
+    if (contactEmail) {
+      mainAlert.textContent += ` Recipient: ${contactEmail}`;
+    }
+
+  } catch (err) {
+    hideStatus();
+    const mainAlert = document.getElementById('main-alert');
+    mainAlert.className = 'alert alert-error visible';
+    mainAlert.textContent = `Error: ${err.message}. Check your API key is valid and has credit.`;
+    setPill(2);
+  }
+}
+
+function regenerate() {
+  document.getElementById('email-preview-wrap').classList.remove('visible');
+  document.getElementById('main-alert').className = 'alert';
+  generateEmail();
+}
+
+// ── Outlook insertion ────────────────────────────────────────────
+function getEditedContent() {
+  return {
+    subject: document.getElementById('preview-subject').textContent.trim(),
+    body: document.getElementById('preview-body').value.trim()
+  };
+}
+
+function insertIntoOutlook() {
+  const { subject, body } = getEditedContent();
+  const recipientEmail = document.getElementById('contact-email').value.trim();
+  const mainAlert = document.getElementById('main-alert');
+
+  if (typeof Office !== 'undefined' && Office.context && Office.context.mailbox && Office.context.mailbox.item) {
+    const item = Office.context.mailbox.item;
+    item.subject.setAsync(subject, err => {
+      if (err) console.error('Subject error:', err);
+    });
+    item.body.setAsync(body, { coercionType: Office.CoercionType.Text }, err => {
+      if (err) console.error('Body error:', err);
+    });
+    if (recipientEmail && item.to && item.to.addAsync) {
+      item.to.addAsync([{ emailAddress: recipientEmail }], err => {
+        if (err) console.error('Recipient error:', err);
+      });
+    }
+    mainAlert.className = 'alert alert-success visible';
+    mainAlert.textContent = 'Email inserted into the open Outlook compose window. Review and click Send.';
+  } else {
+    // Not inside Outlook — copy to clipboard as fallback
+    const full = `Subject: ${subject}\n\n${body}`;
+    navigator.clipboard.writeText(full).then(() => {
+      mainAlert.className = 'alert alert-info visible';
+      mainAlert.textContent = 'Copied to clipboard (running outside Outlook). Paste into your email.';
+    }).catch(() => {
+      mainAlert.className = 'alert alert-info visible';
+      mainAlert.textContent = 'To use inside Outlook, load via the add-in manifest. Running standalone now.';
+    });
+  }
+}
+
+function insertAndSend() {
+  const { subject, body } = getEditedContent();
+  const recipientEmail = document.getElementById('contact-email').value.trim();
+  const mainAlert = document.getElementById('main-alert');
+
+  if (typeof Office !== 'undefined' && Office.context && Office.context.mailbox) {
+    try {
+      Office.context.mailbox.displayNewMessageForm({
+        toRecipients: recipientEmail ? [recipientEmail] : [],
+        subject: subject,
+        htmlBody: body.replace(/\n/g, '<br/>')
+      });
+      mainAlert.className = 'alert alert-success visible';
+      mainAlert.textContent = 'New compose window opened with your email. Click Send when ready.';
+    } catch(e) {
+      insertIntoOutlook();
+    }
+  } else {
+    insertIntoOutlook();
+  }
+}
+
+// ── Follow-up steps ─────────────────────────────────────────────
+function showFollowUp() {
+  const panel = document.getElementById('followup-panel');
+  if (panel.style.display === 'none' || !panel.style.display) {
+    if (selectedCompany) {
+      document.getElementById('followup-steps').innerHTML =
+        selectedCompany.followup.split('\n').map(s =>
+          s ? `<div style="margin-bottom:6px;padding-bottom:6px;border-bottom:1px solid #eee">● ${s}</div>` : ''
+        ).join('');
+    } else {
+      document.getElementById('followup-steps').textContent = 'Select a company first.';
+    }
+    panel.style.display = 'block';
+  } else {
+    panel.style.display = 'none';
+  }
+}
+
+// ── Helpers ──────────────────────────────────────────────────────
+function showStatus(msg) {
+  document.getElementById('status-text').textContent = msg;
+  document.getElementById('status-bar').classList.add('visible');
+  document.getElementById('generate-btn').disabled = true;
+}
+function hideStatus() {
+  document.getElementById('status-bar').classList.remove('visible');
+  document.getElementById('generate-btn').disabled = false;
+}
+function setPill(n) {
+  [1,2,3].forEach(i => {
+    const p = document.getElementById(`pill-${i}`);
+    p.className = 'step-pill' + (i < n ? ' done' : i === n ? ' active' : '');
+  });
+}
+function clearAll() {
+  localStorage.removeItem('es_api_key');
+  location.reload();
+}
+</script>
+</body>
+</html>
